@@ -8,8 +8,6 @@ import android.database.Cursor
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.Ringtone
-import android.media.RingtoneManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -17,7 +15,6 @@ import android.provider.ContactsContract
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,364 +23,288 @@ import android.widget.Toast
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
-    private val green = Color.rgb(22, 167, 101)
-    private val dark = Color.rgb(31, 39, 35)
-    private val pale = Color.rgb(241, 247, 243)
+    private val black = Color.BLACK
+    private val card = Color.rgb(25,25,25)
+    private val green = Color.rgb(0,190,125)
+    private val white = Color.WHITE
+    private val grey = Color.rgb(165,165,165)
     private val handler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
-    private var ringtone: Ringtone? = null
-    private var callStartedAt = 0L
+    private var ring: android.media.Ringtone? = null
     private var connected = false
-    private var muted = false
-    private var speaker = false
-    private var incomingDialog: AlertDialog? = null
-    private var contacts: List<Pair<String, String>> = emptyList()
+    private var tab = 0
+    private var contacts: List<Pair<String,String>> = emptyList()
+    private val history = mutableListOf<Triple<String,String,String>>()
     private lateinit var root: LinearLayout
-    private lateinit var status: TextView
-    private lateinit var timer: TextView
+    private lateinit var body: LinearLayout
+    private lateinit var nav: LinearLayout
     private lateinit var nameInput: EditText
     private lateinit var numberInput: EditText
-    private lateinit var history: LinearLayout
+    private lateinit var timer: TextView
 
     private val clock = object : Runnable {
         override fun run() {
             if (connected) {
-                val seconds = ((System.currentTimeMillis() - callStartedAt) / 1000).toInt()
-                timer.text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
-                handler.postDelayed(this, 1000)
+                val sec = ((System.currentTimeMillis()-started)/1000).toInt()
+                timer.text = String.format(Locale.US,"%02d:%02d",sec/60,sec%60)
+                handler.postDelayed(this,1000)
             }
         }
     }
+    private var started = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.WHITE
-        window.navigationBarColor = Color.WHITE
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        tts = TextToSpeech(this, this)
-        buildHome()
+        window.statusBarColor = black
+        window.navigationBarColor = black
+        window.decorView.systemUiVisibility = 0
+        tts = TextToSpeech(this,this)
+        buildShell()
+        showTab(0)
     }
 
-    override fun onInit(result: Int) {
-        if (result == TextToSpeech.SUCCESS) {
+    override fun onInit(result:Int) {
+        if(result == TextToSpeech.SUCCESS) {
             tts?.language = Locale("ar")
             tts?.setSpeechRate(0.92f)
         }
     }
 
-    private fun speak(message: String) {
-        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "alhatif_voice")
+    private fun speak(s:String) { tts?.speak(s,TextToSpeech.QUEUE_FLUSH,null,"phone_voice") }
+    private fun bg(c:Int,r:Float=24f) = GradientDrawable().apply { setColor(c); cornerRadius=r }
+    private fun label(s:String,size:Float,color:Int=white,bold:Boolean=false) = TextView(this).apply {
+        text=s; textSize=size; setTextColor(color); gravity=Gravity.CENTER
+        if(bold) setTypeface(typeface,Typeface.BOLD)
+        setPadding(6,5,6,5)
+    }
+    private fun action(s:String,color:Int=card,run:()->Unit) = label(s,17f,white).apply {
+        background=bg(color,28f); setOnClickListener { run() }
     }
 
-    private fun rounded(color: Int, radius: Float = 22f): GradientDrawable =
-        GradientDrawable().apply { setColor(color); cornerRadius = radius }
-
-    private fun label(text: String, size: Float, color: Int = dark, bold: Boolean = false): TextView =
-        TextView(this).apply {
-            this.text = text
-            textSize = size
-            setTextColor(color)
-            gravity = Gravity.CENTER
-            if (bold) setTypeface(typeface, Typeface.BOLD)
-            setPadding(8, 8, 8, 8)
+    private fun buildShell() {
+        root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(black) }
+        val top=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(16,6,18,6) }
+        top.addView(label("⋮",27f),LinearLayout.LayoutParams(42,48))
+        top.getChildAt(0).setOnClickListener {
+            AlertDialog.Builder(this).setItems(arrayOf("تحديث جهات الاتصال","حول التطبيق")) { _,w ->
+                if(w==0) importContacts()
+                else AlertDialog.Builder(this).setMessage("الهاتف — تطبيق محاكاة للمكالمات").setPositiveButton("حسناً",null).show()
+            }.show()
         }
-
-    private fun button(text: String, color: Int, action: () -> Unit): Button =
-        Button(this).apply {
-            this.text = text
-            setTextColor(Color.WHITE)
-            textSize = 15f
-            isAllCaps = false
-            background = rounded(color, 28f)
-            setPadding(16, 8, 16, 8)
-            setOnClickListener { action() }
-        }
-
-    private fun buildHome() {
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
-            setPadding(22, 12, 22, 18)
-        }
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        content.addView(label("الهاتف", 30f, green, true))
-        content.addView(label("جهات الاتصال • سجل المكالمات • لوحة الاتصال", 14f, Color.GRAY))
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 16, 0, 12)
-        }
-        tabs.addView(button("لوحة الاتصال", green) { nameInput.requestFocus() }, LinearLayout.LayoutParams(0, 52, 1f))
-        tabs.addView(button("اتصال وارد تجريبي", Color.DKGRAY) { showIncoming() }, LinearLayout.LayoutParams(0, 52, 1f).apply { leftMargin = 8 })
-        content.addView(tabs)
-
-        content.addView(label("جهات الاتصال", 21f, dark, true).apply { gravity = Gravity.CENTER_VERTICAL })
-        content.addView(button("استيراد جهات الاتصال من الهاتف", green) { importContacts() },
-            LinearLayout.LayoutParams(-1, 54).apply { topMargin = 8 })
-        content.addView(label("تبقى الأسماء والأرقام داخل التطبيق على جهازك، ولا يتم إرسالها إلى أي جهة.", 12f, Color.GRAY))
-
-        content.addView(label("إجراء مكالمة تجريبية", 21f, dark, true).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPadding(0, 18, 0, 8)
-        })
-        nameInput = EditText(this).apply {
-            hint = "اسم الشخص"
-            textSize = 17f
-            setSingleLine()
-            background = rounded(pale, 16f)
-            setPadding(18, 12, 18, 12)
-        }
-        numberInput = EditText(this).apply {
-            hint = "أدخل رقم الهاتف (للمحاكاة)"
-            textSize = 17f
-            inputType = 3
-            setSingleLine()
-            background = rounded(pale, 16f)
-            setPadding(18, 12, 18, 12)
-        }
-        content.addView(nameInput, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 8 })
-        content.addView(numberInput, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 10 })
-        content.addView(button("اتصال", green) { chooseOutgoingResult() },
-            LinearLayout.LayoutParams(-1, 58).apply { topMargin = 14 })
-
-        content.addView(label("سجل المكالمات", 21f, dark, true).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPadding(0, 22, 0, 8)
-        })
-        history = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(history)
-        history.addView(label("لا توجد مكالمات بعد", 14f, Color.GRAY))
-
-        status = label("جاهز لإجراء مكالمة تجريبية", 14f, green, true)
-        timer = label("00:00", 25f, dark, true)
-        root.addView(status)
-        root.addView(timer)
+        top.addView(label("⌕",30f),LinearLayout.LayoutParams(48,48).apply { leftMargin=8 })
+        top.getChildAt(1).setOnClickListener { searchContacts() }
+        top.addView(View(this),LinearLayout.LayoutParams(0,1,1f))
+        top.addView(label("الهاتف",24f,white,true))
+        root.addView(top,LinearLayout.LayoutParams(-1,60))
+        body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(black) }
+        root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
+        nav=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER; setPadding(7,7,7,7); setBackgroundColor(black) }
+        root.addView(nav,LinearLayout.LayoutParams(-1,66))
         setContentView(root)
     }
 
+    private fun updateNav() {
+        nav.removeAllViews()
+        val names=listOf("جهات الاتصال","سجل","لوحة المفاتيح")
+        val indexes=listOf(2,0,1)
+        for(i in names.indices) {
+            val idx=indexes[i]
+            val v=label(names[i],15f,if(tab==idx) green else grey,tab==idx)
+            if(tab==idx) v.background=bg(Color.rgb(8,22,17),16f)
+            v.setOnClickListener { showTab(idx) }
+            nav.addView(v,LinearLayout.LayoutParams(0,-1,1f))
+        }
+    }
+
+    private fun showTab(which:Int) {
+        tab=which; body.removeAllViews(); updateNav()
+        when(which) { 0->showHistory(); 1->showKeypad(); else->showContacts() }
+    }
+
+    private fun column():LinearLayout {
+        val scroll=ScrollView(this)
+        val col=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(18,8,18,18) }
+        scroll.addView(col); body.addView(scroll,LinearLayout.LayoutParams(-1,-1))
+        return col
+    }
+
+    private fun showHistory() {
+        val col=column()
+        val tools=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+        tools.addView(label("⋮",26f),LinearLayout.LayoutParams(42,48))
+        tools.addView(label("⌕",30f),LinearLayout.LayoutParams(48,48))
+        tools.addView(label("☷",24f),LinearLayout.LayoutParams(48,48))
+        col.addView(tools)
+        col.addView(label("اليوم",15f,grey,true).apply { gravity=Gravity.RIGHT; setPadding(0,20,8,8) })
+        if(history.isEmpty()) col.addView(label("لا توجد مكالمات بعد",16f,grey).apply { setPadding(8,30,8,30) })
+        else {
+            val panel=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; background=bg(card,30f); setPadding(12,4,12,4) }
+            history.forEachIndexed { i,e ->
+                val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(8,12,8,12) }
+                row.addView(label(if(e.first.contains("مرفوض")||e.first.contains("مشغول")) "↙" else "↗",23f,if(e.first.contains("مرفوض")) Color.rgb(255,80,40) else grey),LinearLayout.LayoutParams(42,58))
+                val info=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+                info.addView(label(e.second,21f,white).apply { gravity=Gravity.RIGHT })
+                info.addView(label(e.third+"  •  "+e.first,12f,grey).apply { gravity=Gravity.RIGHT })
+                row.addView(info,LinearLayout.LayoutParams(0,-2,1f))
+                row.setOnClickListener { showTab(1); nameInput.setText(e.second); numberInput.setText(e.third) }
+                panel.addView(row)
+                if(i<history.lastIndex) panel.addView(View(this).apply { setBackgroundColor(Color.DKGRAY) },LinearLayout.LayoutParams(-1,1))
+            }
+            col.addView(panel)
+        }
+    }
+
+    private fun showKeypad() {
+        val col=column()
+        col.gravity=Gravity.CENTER_HORIZONTAL
+        nameInput=EditText(this).apply { hint="الاسم (اختياري)"; setHintTextColor(grey); setTextColor(white); textSize=16f; gravity=Gravity.CENTER; setSingleLine(); background=null }
+        numberInput=EditText(this).apply { hint="أدخل رقم الهاتف"; setHintTextColor(grey); setTextColor(white); textSize=26f; gravity=Gravity.CENTER; inputType=3; setSingleLine(); background=null }
+        col.addView(nameInput,LinearLayout.LayoutParams(-1,42))
+        col.addView(numberInput,LinearLayout.LayoutParams(-1,52))
+        val digits=arrayOf(arrayOf("1","2","3"),arrayOf("4","5","6"),arrayOf("7","8","9"),arrayOf("*","0","#"))
+        val sub=arrayOf(arrayOf("","ABC\nأ ب ت","DEF\nث ج ح"),arrayOf("GHI\nس ش ص","JKL\nد ذ ر","MNO\nع غ ف"),arrayOf("PQRS\nن و ي","TUV\nق ك ل م","WXYZ\nط ظ"),arrayOf("","+",""))
+        for(r in digits.indices) {
+            val line=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
+            for(c in 0..2) {
+                val cell=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER }
+                cell.addView(label(digits[r][c],34f),LinearLayout.LayoutParams(-1,48))
+                if(sub[r][c].isNotEmpty()) cell.addView(label(sub[r][c],10f,grey),LinearLayout.LayoutParams(-1,25))
+                cell.setOnClickListener { numberInput.append(digits[r][c]) }
+                line.addView(cell,LinearLayout.LayoutParams(0,74,1f))
+            }
+            col.addView(line,LinearLayout.LayoutParams(-1,74))
+        }
+        val call=label("☎",35f,white).apply { background=bg(green,100f); setOnClickListener { chooseResult() } }
+        col.addView(call,LinearLayout.LayoutParams(88,88).apply { topMargin=12 })
+        col.addView(label("مكالمة تجريبية فقط",12f,grey))
+    }
+
+    private fun showContacts() {
+        val col=column()
+        col.addView(action("＋  تحديث / استيراد جهات الاتصال") { importContacts() },LinearLayout.LayoutParams(-1,54).apply { bottomMargin=12 })
+        if(contacts.isEmpty()) {
+            col.addView(label("جهات الاتصال",20f,white,true).apply { gravity=Gravity.RIGHT })
+            col.addView(label("اضغط تحديث جهات الاتصال لقراءة الأسماء والأرقام من هاتفك بعد منح الإذن.",14f,grey))
+        } else contacts.forEach { person ->
+            val row=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; background=bg(card,22f); setPadding(16,12,16,12) }
+            row.addView(label(person.first,19f).apply { gravity=Gravity.RIGHT })
+            row.addView(label(person.second,14f,grey).apply { gravity=Gravity.RIGHT })
+            row.setOnClickListener { showTab(1); nameInput.setText(person.first); numberInput.setText(person.second) }
+            col.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=8 })
+        }
+    }
+
     private fun importContacts() {
-        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 410)
-            return
-        }
-        readContacts()
+        if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS),410)
+        else readContacts()
     }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 410) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) readContacts()
-            else Toast.makeText(this, "لم يتم منح إذن قراءة جهات الاتصال", Toast.LENGTH_LONG).show()
+    override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray) {
+        super.onRequestPermissionsResult(code,permissions,results)
+        if(code==410) {
+            if(results.isNotEmpty()&&results[0]==PackageManager.PERMISSION_GRANTED) readContacts()
+            else Toast.makeText(this,"لم يتم منح إذن جهات الاتصال",Toast.LENGTH_LONG).show()
         }
     }
-
     private fun readContacts() {
-        val found = mutableListOf<Pair<String, String>>()
-        var cursor: Cursor? = null
+        val found=mutableListOf<Pair<String,String>>()
         try {
-            cursor = contentResolver.query(
-                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
-                null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC"
-            )
-            cursor?.use {
-                val nameCol = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
-                val numberCol = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-                while (it.moveToNext()) {
-                    val name = if (nameCol >= 0) it.getString(nameCol).orEmpty() else ""
-                    val number = if (numberCol >= 0) it.getString(numberCol).orEmpty() else ""
-                    if (number.isNotBlank()) found.add(name.ifBlank { "بدون اسم" } to number)
+            val cur:Cursor?=contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,ContactsContract.CommonDataKinds.Phone.NUMBER),
+                null,null,ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME+" COLLATE LOCALIZED ASC")
+            cur?.use {
+                val n=it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                val p=it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                while(it.moveToNext()) {
+                    val name=if(n>=0) it.getString(n).orEmpty() else ""
+                    val num=if(p>=0) it.getString(p).orEmpty() else ""
+                    if(num.isNotBlank()) found.add((name.ifBlank { "بدون اسم" }) to num)
                 }
             }
-        } catch (_: Exception) {
-            Toast.makeText(this, "تعذرت قراءة جهات الاتصال", Toast.LENGTH_LONG).show()
-            return
-        }
-        contacts = found.distinct()
-        if (contacts.isEmpty()) {
-            Toast.makeText(this, "لا توجد جهات اتصال بأرقام محفوظة", Toast.LENGTH_LONG).show()
-            return
-        }
-        val items = contacts.map { "${it.first}\n${it.second}" }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("جهات الاتصال (${contacts.size})")
-            .setItems(items) { _, which ->
-                nameInput.setText(contacts[which].first)
-                numberInput.setText(contacts[which].second)
-            }
-            .setPositiveButton("تم", null)
-            .show()
-        status.text = "تم تحميل ${contacts.size} جهة اتصال للاختيار"
+        } catch(e:Exception) { Toast.makeText(this,"تعذرت قراءة جهات الاتصال",Toast.LENGTH_LONG).show(); return }
+        contacts=found.distinct()
+        Toast.makeText(this,"تم تحديث "+contacts.size+" جهة اتصال",Toast.LENGTH_SHORT).show()
+        showTab(2)
+    }
+    private fun searchContacts() {
+        val input=EditText(this).apply { hint="ابحث عن اسم أو رقم" }
+        AlertDialog.Builder(this).setTitle("بحث").setView(input)
+            .setPositiveButton("بحث") { _,_-> 
+                val q=input.text.toString().trim()
+                val hit=contacts.firstOrNull { it.first.contains(q,true)||it.second.contains(q) }
+                if(hit!=null) { showTab(1); nameInput.setText(hit.first); numberInput.setText(hit.second) }
+                else Toast.makeText(this,"لم يتم العثور على جهة اتصال",Toast.LENGTH_SHORT).show()
+            }.setNegativeButton("إلغاء",null).show()
     }
 
-    private fun callerName(): String = nameInput.text.toString().trim().ifEmpty { "شخص غير معروف" }
-    private fun callerNumber(): String = numberInput.text.toString().trim().ifEmpty { "0770 000 0000" }
-
-    private fun chooseOutgoingResult() {
-        if (connected) return
-        val options = arrayOf(
-            "يرد على المكالمة بعد قليل",
-            "يرد فوراً بضغطة واحدة",
-            "المشترك مشغول بمكالمة أخرى",
-            "يرفض الاتصال ثم يعاود الاتصال بي"
-        )
-        AlertDialog.Builder(this)
-            .setTitle("اختر نتيجة المكالمة يدوياً")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> simulateAnswered(false)
-                    1 -> simulateAnswered(true)
-                    2 -> simulateBusy()
-                    3 -> simulateRejectAndCallback()
-                }
-            }
-            .setNegativeButton("إلغاء", null)
-            .show()
+    private fun chooseResult() {
+        if(connected) return
+        val choices=arrayOf("يرد بعد قليل","يرد فوراً بضغطة واحدة","المشترك مشغول بمكالمة أخرى","يرفض الاتصال ثم يعاود الاتصال بي")
+        AlertDialog.Builder(this).setTitle("اختر نتيجة المكالمة يدوياً").setItems(choices) { _,w ->
+            when(w) { 0->answer(false); 1->answer(true); 2->busy(); 3->rejectThenCallback() }
+        }.setNegativeButton("إلغاء",null).show()
     }
-
-    private fun simulateAnswered(instant: Boolean) {
-        status.text = "جارٍ الاتصال بـ ${callerName()}..."
-        timer.text = if (instant) "تم الرد" else "يرن..."
-        speak(if (instant) "تم الرد على المكالمة" else "جاري الاتصال. يرجى الانتظار")
+    private fun personName()=if(::nameInput.isInitialized) nameInput.text.toString().trim().ifEmpty { "رقم غير معروف" } else "رقم غير معروف"
+    private fun personNumber()=if(::numberInput.isInitialized) numberInput.text.toString().trim().ifEmpty { "0770 000 0000" } else "0770 000 0000"
+    private fun addHistory(kind:String) {
+        history.add(0,Triple(kind,personName(),personNumber()))
+        if(tab==0) showTab(0)
+    }
+    private fun answer(instant:Boolean) {
+        speak("جاري الاتصال")
+        Toast.makeText(this,"جارٍ الاتصال بـ "+personName(),Toast.LENGTH_SHORT).show()
         handler.postDelayed({
-            status.text = "تم الرد — مكالمة تجريبية"
-            connectCall()
+            addHistory("صادرة • تم الرد")
+            showCallScreen()
             speak("مرحباً، هذه مكالمة تجريبية من تطبيق الهاتف")
-            addHistory("صادرة • تم الرد", callerName(), callerNumber())
-        }, if (instant) 250L else 2600L)
+        },if(instant)150L else 2200L)
     }
-
-    private fun simulateBusy() {
-        stopRing()
-        connected = false
-        handler.removeCallbacks(clock)
-        timer.text = "مشغول"
-        status.text = "عذراً، المشترك مشغول بمكالمة أخرى. يرجى المحاولة لاحقاً."
+    private fun busy() {
+        addHistory("صادرة • مشغول")
+        AlertDialog.Builder(this).setTitle("الهاتف")
+            .setMessage("عذراً، المشترك مشغول بمكالمة أخرى. يرجى المحاولة لاحقاً.")
+            .setPositiveButton("حسناً",null).show()
         speak("عذراً، المشترك مشغول بمكالمة أخرى. يرجى المحاولة لاحقاً")
-        addHistory("صادرة • مشغول", callerName(), callerNumber())
     }
-
-    private fun simulateRejectAndCallback() {
-        status.text = "تم رفض الاتصال من الطرف الآخر"
-        timer.text = "مرفوض"
+    private fun rejectThenCallback() {
+        addHistory("صادرة • مرفوضة")
+        Toast.makeText(this,"تم رفض الاتصال",Toast.LENGTH_SHORT).show()
         speak("تم رفض الاتصال")
-        addHistory("صادرة • مرفوضة", callerName(), callerNumber())
-        handler.postDelayed({
-            if (!isFinishing && !connected) showIncoming()
-        }, 2200L)
+        handler.postDelayed({ if(!isFinishing&&!connected) incoming() },2200L)
     }
-
-    private fun playRing() {
+    private fun incoming() {
         try {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ringtone = RingtoneManager.getRingtone(this, uri)
-            ringtone?.play()
-        } catch (_: Exception) { }
+            val uri=android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
+            ring=android.media.RingtoneManager.getRingtone(this,uri); ring?.play()
+        } catch(e:Exception) {}
+        AlertDialog.Builder(this).setTitle("اتصال وارد")
+            .setMessage(personName()+"\n"+personNumber()+"\nمكالمة تجريبية")
+            .setNegativeButton("رفض") { _,_-> ring?.stop(); addHistory("واردة • مرفوضة") }
+            .setPositiveButton("رد") { _,_-> ring?.stop(); addHistory("واردة • تم الرد"); showCallScreen(); speak("مرحباً، لقد أجبت على المكالمة التجريبية") }
+            .setOnCancelListener { ring?.stop() }.show()
     }
-
-    private fun stopRing() {
-        try { ringtone?.stop() } catch (_: Exception) { }
-        ringtone = null
-    }
-
-    private fun showIncoming() {
-        if (connected || incomingDialog?.isShowing == true) return
-        val incomingName = callerName()
-        val incomingNumber = callerNumber()
-        playRing()
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(24, 30, 24, 24)
-            setBackgroundColor(Color.WHITE)
-        }
-        panel.addView(label("اتصال وارد", 17f, green, true))
-        panel.addView(label(incomingName, 30f, dark, true))
-        panel.addView(label(incomingNumber, 17f, Color.GRAY))
-        panel.addView(label("مكالمة تجريبية • الهاتف", 13f, Color.GRAY))
-        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(0, 28, 0, 0) }
-        actions.addView(button("رفض", Color.rgb(210, 55, 55)) {
-            stopRing()
-            incomingDialog?.dismiss()
-            status.text = "تم رفض المكالمة الواردة"
-            addHistory("واردة • مرفوضة", incomingName, incomingNumber)
-        }, LinearLayout.LayoutParams(0, 56, 1f))
-        actions.addView(button("رد", green) {
-            stopRing()
-            incomingDialog?.dismiss()
-            status.text = "مكالمة واردة — تم الرد"
-            connectCall()
-            speak("مرحباً، لقد أجبت على المكالمة التجريبية")
-            addHistory("واردة • تم الرد", incomingName, incomingNumber)
-        }, LinearLayout.LayoutParams(0, 56, 1f).apply { leftMargin = 12 })
-        incomingDialog = AlertDialog.Builder(this)
-            .setView(panel)
-            .setCancelable(false)
-            .create()
-        incomingDialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        incomingDialog?.show()
-        incomingDialog?.window?.setLayout((resources.displayMetrics.widthPixels * 0.90).toInt(), -2)
-    }
-
-    private fun connectCall() {
-        connected = true
-        callStartedAt = System.currentTimeMillis()
-        timer.text = "00:00"
-        handler.removeCallbacks(clock)
-        handler.post(clock)
-        status.text = "متصل • مكالمة تجريبية"
-        showCallControls()
-    }
-
-    private fun showCallControls() {
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 12)
-        }
-        controls.addView(button(if (muted) "إلغاء الكتم" else "كتم", green) {
-            muted = !muted
-            speak(if (muted) "تم كتم الصوت" else "تم تشغيل الصوت")
-        }, LinearLayout.LayoutParams(0, 52, 1f))
-        controls.addView(button(if (speaker) "السماعة: تشغيل" else "السماعة", green) {
-            speaker = !speaker
-            speak(if (speaker) "تم تشغيل مكبر الصوت" else "تم إيقاف مكبر الصوت")
-        }, LinearLayout.LayoutParams(0, 52, 1f).apply { leftMargin = 8 })
-        controls.addView(button("إنهاء", Color.rgb(210, 55, 55)) {
-            endCall()
-        }, LinearLayout.LayoutParams(0, 52, 1f).apply { leftMargin = 8 })
-        root.addView(controls, 0)
-    }
-
-    private fun endCall() {
-        if (!connected) return
-        connected = false
-        handler.removeCallbacks(clock)
-        status.text = "انتهت المكالمة التجريبية"
-        timer.text = "انتهت"
-        speak("انتهت المكالمة. شكراً لاستخدام تطبيق الهاتف")
-        if (root.childCount > 0) root.removeViewAt(0)
-    }
-
-    private fun addHistory(kind: String, name: String, number: String) {
-        if (!::history.isInitialized) return
-        if (history.childCount == 1 && (history.getChildAt(0) as? TextView)?.text == "لا توجد مكالمات بعد") history.removeAllViews()
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(14, 12, 14, 12)
-            background = rounded(pale, 14f)
-        }
-        row.addView(label("$kind • $name", 16f, dark, true))
-        row.addView(label(number, 13f, Color.GRAY))
-        history.addView(row, 0, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+    private fun showCallScreen() {
+        connected=true; started=System.currentTimeMillis()
+        val page=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setBackgroundColor(black); setPadding(24,30,24,30) }
+        page.addView(label("الهاتف",20f,grey))
+        page.addView(label(personName(),30f,white,true))
+        page.addView(label(personNumber(),18f,grey))
+        timer=label("00:00",25f)
+        page.addView(timer)
+        page.addView(label("مكالمة تجريبية • متصل",14f,green))
+        page.addView(action("كتم الصوت",card) { speak("تم تغيير إعداد الكتم") },LinearLayout.LayoutParams(-1,54).apply { topMargin=28 })
+        page.addView(action("السماعة",card) { speak("مكبر الصوت") },LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
+        page.addView(action("إنهاء المكالمة",Color.rgb(210,55,55)) {
+            connected=false; handler.removeCallbacks(clock); showTab(0); speak("انتهت المكالمة")
+        },LinearLayout.LayoutParams(-1,58).apply { topMargin=24 })
+        body.removeAllViews(); body.addView(page,LinearLayout.LayoutParams(-1,-1))
+        handler.removeCallbacks(clock); handler.post(clock)
     }
 
     override fun onDestroy() {
-        stopRing()
+        try { ring?.stop() } catch(e:Exception) {}
         handler.removeCallbacksAndMessages(null)
-        tts?.stop()
-        tts?.shutdown()
+        tts?.stop(); tts?.shutdown()
         super.onDestroy()
     }
 }
