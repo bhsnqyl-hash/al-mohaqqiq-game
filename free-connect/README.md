@@ -8,3 +8,5 @@ Arabic Android MVP.
 - Local mode is experimental and needs real-device testing; keep the app open during the call. Audio quality and compatibility depend on device and network settings.
 
 Build: GitHub Actions runs `:app:assembleDebug` in this directory.
+
+Build status: APK packaging is handled by the dedicated GitHub Actions workflow.
