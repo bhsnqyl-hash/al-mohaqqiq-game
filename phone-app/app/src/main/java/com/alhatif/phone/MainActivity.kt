@@ -82,7 +82,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun buildShell() {
-        root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(black) }
+        root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(black); fitsSystemWindows=true }
         val top=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(16,6,18,6) }
         top.addView(label("⋮",27f),LinearLayout.LayoutParams(42,48))
         top.getChildAt(0).setOnClickListener {
