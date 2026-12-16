@@ -12,7 +12,7 @@ click('[data-screen="city"]');has('مبنى البلدية');
 click('[data-place="municipality"]');has('قصاصة ورقية');
 click('[data-clue="note"]');has('تم جمع الدليل');
 click('[data-screen="interview"]');click('[data-person="layla"]');has('ليلى حسن');
-click('[data-ask="layla"]');has('سجل الدخول');
+click('[data-ask="layla"]');has('رأيت سامر');
 click('[data-screen="case"]');has('ملف القضية');
 const saved=JSON.parse(window.localStorage.getItem('mohaqqiq-v2'));
 if(!saved||!saved.clues.includes('note')||!saved.talks.includes('layla'))throw new Error('Progress was not saved');
