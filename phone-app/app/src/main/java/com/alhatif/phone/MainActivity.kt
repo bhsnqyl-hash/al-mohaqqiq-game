@@ -3,12 +3,18 @@ package com.alhatif.phone
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
@@ -21,6 +27,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
+import java.util.Calendar
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val black = Color.BLACK
@@ -61,6 +68,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this,this)
         buildShell()
         showTab(0)
+        if(intent?.getBooleanExtra("scheduled_incoming",false)==true) showIncomingScreen(intent.getStringExtra("scheduled_name") ?: "جهة اتصال", intent.getStringExtra("scheduled_number") ?: "")
+    }
+
+    override fun onNewIntent(intent:Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if(intent?.getBooleanExtra("scheduled_incoming",false)==true) showIncomingScreen(intent.getStringExtra("scheduled_name") ?: "جهة اتصال", intent.getStringExtra("scheduled_number") ?: "")
     }
 
     override fun onInit(result:Int) {
@@ -86,8 +100,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val top=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(16,6,18,6) }
         top.addView(label("⋮",27f),LinearLayout.LayoutParams(42,48))
         top.getChildAt(0).setOnClickListener {
-            AlertDialog.Builder(this).setItems(arrayOf("تحديث جهات الاتصال","حول التطبيق")) { _,w ->
+            AlertDialog.Builder(this).setItems(arrayOf("تحديث جهات الاتصال","جدولة مكالمة واردة تجريبية","حول التطبيق")) { _,w ->
                 if(w==0) importContacts()
+                else if(w==1) scheduleIncoming()
                 else AlertDialog.Builder(this).setMessage("الهاتف — تطبيق محاكاة للمكالمات").setPositiveButton("حسناً",null).show()
             }.show()
         }
@@ -258,6 +273,76 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if(hit!=null) { showTab(1); nameInput.setText(hit.first); numberInput.setText(hit.second) }
                 else Toast.makeText(this,"لم يتم العثور على جهة اتصال",Toast.LENGTH_SHORT).show()
             }.setNegativeButton("إلغاء",null).show()
+    }
+
+
+    private fun scheduleIncoming() {
+        if(contacts.isEmpty()) {
+            AlertDialog.Builder(this).setMessage("حدّث جهات الاتصال أولاً حتى تختار شخصاً حقيقياً من هاتفك.")
+                .setPositiveButton("تحديث") { _,_-> importContacts() }.setNegativeButton("إلغاء",null).show()
+            return
+        }
+        val names=contacts.map { it.first+"  •  "+it.second }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("اختر جهة الاتصال").setItems(names) { _,which ->
+            val person=contacts[which]
+            val now=Calendar.getInstance()
+            DatePickerDialog(this,{ _,year,month,day ->
+                val cal=Calendar.getInstance().apply { set(Calendar.YEAR,year); set(Calendar.MONTH,month); set(Calendar.DAY_OF_MONTH,day) }
+                TimePickerDialog(this,{ _,hour,minute ->
+                    cal.set(Calendar.HOUR_OF_DAY,hour); cal.set(Calendar.MINUTE,minute); cal.set(Calendar.SECOND,0); cal.set(Calendar.MILLISECOND,0)
+                    if(cal.timeInMillis<=System.currentTimeMillis()) {
+                        Toast.makeText(this,"اختر وقتاً قادماً",Toast.LENGTH_LONG).show()
+                    } else {
+                        val am= getSystemService(ALARM_SERVICE) as AlarmManager
+                        val i=Intent(this,ScheduledCallReceiver::class.java).apply {
+                            putExtra("person_name",person.first); putExtra("person_number",person.second)
+                        }
+                        val pi=PendingIntent.getBroadcast(this,person.second.hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                        if(Build.VERSION.SDK_INT>=23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,cal.timeInMillis,pi)
+                        else am.setExact(AlarmManager.RTC_WAKEUP,cal.timeInMillis,pi)
+                        Toast.makeText(this,"تمت جدولة مكالمة تجريبية مع "+person.first,Toast.LENGTH_LONG).show()
+                    }
+                },now.get(Calendar.HOUR_OF_DAY),now.get(Calendar.MINUTE),false).show()
+            },now.get(Calendar.YEAR),now.get(Calendar.MONTH),now.get(Calendar.DAY_OF_MONTH)).show()
+        }.setNegativeButton("إلغاء",null).show()
+    }
+
+    private fun showIncomingScreen(name:String, number:String) {
+        try {
+            val uri=android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
+            ring=android.media.RingtoneManager.getRingtone(this,uri); ring?.play()
+        } catch(e:Exception) {}
+        val page=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL
+            setPadding(20,30,20,30)
+            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(174,91,52),Color.rgb(75,48,12)))
+        }
+        page.addView(label("مكالمة واردة",20f,white),LinearLayout.LayoutParams(-1,64))
+        page.addView(label(name,34f,white,true),LinearLayout.LayoutParams(-1,80))
+        page.addView(label(number,20f,white),LinearLayout.LayoutParams(-1,48))
+        page.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
+        val buttons=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
+        val reject=label("رفض",19f,white,true).apply {
+            background=bg(Color.rgb(235,55,61),100f)
+            setOnClickListener { ring?.stop(); history.add(0,Triple("واردة • مرفوضة",name,number)); showTab(0) }
+        }
+        val answer=label("رد",19f,white,true).apply {
+            background=bg(Color.rgb(0,190,125),100f)
+            setOnClickListener {
+                ring?.stop(); history.add(0,Triple("واردة • تم الرد",name,number))
+                showCallScreenFor(name,number)
+            }
+        }
+        buttons.addView(reject,LinearLayout.LayoutParams(104,104).apply { rightMargin=42 })
+        buttons.addView(answer,LinearLayout.LayoutParams(104,104))
+        page.addView(buttons,LinearLayout.LayoutParams(-1,130))
+        body.removeAllViews(); body.addView(page,LinearLayout.LayoutParams(-1,-1))
+    }
+
+    private fun showCallScreenFor(name:String,number:String) {
+        if(::nameInput.isInitialized) nameInput.setText(name)
+        if(::numberInput.isInitialized) numberInput.setText(number)
+        showCallScreen()
     }
 
     private fun chooseResult() {
