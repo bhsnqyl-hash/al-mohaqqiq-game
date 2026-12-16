@@ -298,13 +298,38 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             putExtra("person_name",person.first); putExtra("person_number",person.second)
                         }
                         val pi=PendingIntent.getBroadcast(this,person.second.hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                        if(Build.VERSION.SDK_INT>=23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,cal.timeInMillis,pi)
-                        else am.setExact(AlarmManager.RTC_WAKEUP,cal.timeInMillis,pi)
-                        Toast.makeText(this,"تمت جدولة مكالمة تجريبية مع "+person.first,Toast.LENGTH_LONG).show()
+                        try {
+                            if(Build.VERSION.SDK_INT>=23) {
+                                if(Build.VERSION.SDK_INT>=31 && !am.canScheduleExactAlarms())
+                                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,cal.timeInMillis,pi)
+                                else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,cal.timeInMillis,pi)
+                            } else am.setExact(AlarmManager.RTC_WAKEUP,cal.timeInMillis,pi)
+                            Toast.makeText(this,"تمت جدولة مكالمة تجريبية مع "+person.first,Toast.LENGTH_LONG).show()
+                        } catch(e:SecurityException) {
+                            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,cal.timeInMillis,pi)
+                            Toast.makeText(this,"تمت الجدولة بتنبيه تقريبي حسب قيود النظام",Toast.LENGTH_LONG).show()
+                        }
                     }
                 },now.get(Calendar.HOUR_OF_DAY),now.get(Calendar.MINUTE),false).show()
             },now.get(Calendar.YEAR),now.get(Calendar.MONTH),now.get(Calendar.DAY_OF_MONTH)).show()
         }.setNegativeButton("إلغاء",null).show()
+    }
+
+    private fun showDialingScreen(name:String, number:String) {
+        val page=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL
+            setPadding(20,30,20,30)
+            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(174,91,52),Color.rgb(75,48,12)))
+        }
+        page.addView(label("جارٍ الاتصال...",20f,white),LinearLayout.LayoutParams(-1,64))
+        page.addView(label(name,34f,white,true),LinearLayout.LayoutParams(-1,82))
+        page.addView(label(number,20f,white),LinearLayout.LayoutParams(-1,48))
+        page.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
+        page.addView(label("إلغاء الاتصال",18f,white,true).apply {
+            background=bg(Color.rgb(235,55,61),100f)
+            setOnClickListener { handler.removeCallbacksAndMessages(null); showTab(0) }
+        },LinearLayout.LayoutParams(150,70))
+        body.removeAllViews(); body.addView(page,LinearLayout.LayoutParams(-1,-1))
     }
 
     private fun showIncomingScreen(name:String, number:String) {
@@ -361,6 +386,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun answer(instant:Boolean) {
         speak("جاري الاتصال")
         Toast.makeText(this,"جارٍ الاتصال بـ "+personName(),Toast.LENGTH_SHORT).show()
+        showDialingScreen(personName(),personNumber())
         handler.postDelayed({
             addHistory("صادرة • تم الرد")
             showCallScreen()
