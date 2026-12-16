@@ -233,12 +233,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = Gravity.CENTER
             setPadding(0, 8, 0, 12)
         }
-        controls.addView(button(if (muted) "إلغاء الكتم" else "كتم") {
+        controls.addView(button(if (muted) "إلغاء الكتم" else "كتم", green) {
             muted = !muted
             speak(if (muted) "تم كتم الصوت" else "تم تشغيل الصوت")
-            (itOrNull()) 
         }, LinearLayout.LayoutParams(0, 52, 1f))
-        controls.addView(button(if (speaker) "السماعة: تشغيل" else "السماعة") {
+        controls.addView(button(if (speaker) "السماعة: تشغيل" else "السماعة", green) {
             speaker = !speaker
             speak(if (speaker) "تم تشغيل مكبر الصوت" else "تم إيقاف مكبر الصوت")
         }, LinearLayout.LayoutParams(0, 52, 1f).apply { leftMargin = 8 })
@@ -248,7 +247,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(controls, 0)
     }
 
-    private fun itOrNull() { }
 
     private fun endCall() {
         if (!connected) return
