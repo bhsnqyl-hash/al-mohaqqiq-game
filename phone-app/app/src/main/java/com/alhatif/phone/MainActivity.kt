@@ -171,8 +171,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val col=column()
         col.gravity=Gravity.CENTER_HORIZONTAL
         col.addView(label("الهاتف",25f,white,true).apply { gravity=Gravity.RIGHT },LinearLayout.LayoutParams(-1,54))
-        val spacerTop=View(this)
-        col.addView(spacerTop,LinearLayout.LayoutParams(1,0,1f))
         nameInput=EditText(this).apply { hint="الاسم (اختياري)"; setHintTextColor(grey); setTextColor(white); textSize=16f; gravity=Gravity.CENTER; setSingleLine(); background=null }
         numberInput=EditText(this).apply { hint="أدخل رقم الهاتف"; setHintTextColor(grey); setTextColor(white); textSize=28f; gravity=Gravity.CENTER; inputType=3; setSingleLine(); background=null }
         col.addView(nameInput,LinearLayout.LayoutParams(-1,40))
@@ -183,57 +181,42 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val line=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
             for(c in 0..2) {
                 val cell=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER }
-                cell.addView(label(digits[r][c],36f,white),LinearLayout.LayoutParams(-1,48))
-                if(sub[r][c].isNotEmpty()) cell.addView(label(sub[r][c],10f,grey),LinearLayout.LayoutParams(-1,26))
+                cell.addView(label(digits[r][c],36f,white),LinearLayout.LayoutParams(-1,42))
+                if(sub[r][c].isNotEmpty()) cell.addView(label(sub[r][c],9f,grey),LinearLayout.LayoutParams(-1,18))
                 cell.setOnClickListener { numberInput.append(digits[r][c]) }
                 line.addView(cell,LinearLayout.LayoutParams(0,74,1f))
             }
-            col.addView(line,LinearLayout.LayoutParams(-1,74))
+            col.addView(line,LinearLayout.LayoutParams(-1,62))
         }
         val call=label("☎",36f,white).apply { background=bg(green,100f); setOnClickListener { chooseResult() } }
-        col.addView(call,LinearLayout.LayoutParams(88,88).apply { topMargin=12 })
-        col.addView(label("جهات الاتصال     سجل     لوحة المفاتيح",12f,grey))
-        col.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
+        col.addView(call,LinearLayout.LayoutParams(76,76).apply { topMargin=8 })
     }
 
     private fun showContacts() {
         val col=column()
-        col.addView(label("الهاتف",32f,white,true),LinearLayout.LayoutParams(-1,92))
-        col.addView(label(if(contacts.isEmpty()) "جهات الاتصال" else contacts.size.toString()+" جهة اتصال مزودة بأرقام هواتف",15f,grey),LinearLayout.LayoutParams(-1,38))
+        col.addView(label("الهاتف",30f,white,true),LinearLayout.LayoutParams(-1,64))
+        col.addView(label(contacts.size.toString()+" جهة اتصال",14f,grey),LinearLayout.LayoutParams(-1,30))
         val tools=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL }
-        tools.addView(label("⋮",26f),LinearLayout.LayoutParams(48,52))
-        tools.addView(label("⌕",30f),LinearLayout.LayoutParams(52,52))
-        tools.addView(label("＋",32f),LinearLayout.LayoutParams(52,52))
+        tools.addView(label("⟳",27f),LinearLayout.LayoutParams(48,48))
+        tools.addView(label("⌕",30f),LinearLayout.LayoutParams(52,48))
         tools.getChildAt(0).setOnClickListener { importContacts() }
         tools.getChildAt(1).setOnClickListener { searchContacts() }
-        tools.getChildAt(2).setOnClickListener { importContacts() }
         col.addView(tools)
-        fun contactCategory(title:String,icon:String,color:Int,click:()->Unit) {
-            val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; background=bg(card,32f); setPadding(14,8,18,8) }
-            row.addView(label(icon,23f,white,true).apply { background=bg(color,100f) },LinearLayout.LayoutParams(48,48))
-            row.addView(label(title,20f,white).apply { gravity=Gravity.RIGHT; setPadding(12,0,8,0) },LinearLayout.LayoutParams(0,58,1f))
-            row.setOnClickListener { click() }
-            col.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=12 })
-        }
-        contactCategory("خاص","●",Color.rgb(244,151,130)) { importContacts() }
-        contactCategory("إضافة جهات الاتصال المفضلة لديك","☆",Color.rgb(246,177,57)) { importContacts() }
-        contactCategory("المجموعات","●",Color.rgb(175,175,175)) { Toast.makeText(this,"المجموعات غير مفعلة بعد",Toast.LENGTH_SHORT).show() }
         if(contacts.isEmpty()) {
-            col.addView(label("اضغط تحديث جهات الاتصال لقراءة الأسماء والأرقام من هاتفك بعد منح الإذن.",14f,grey))
-        } else {
-            contacts.forEach { person ->
-                val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; background=bg(card,30f); setPadding(14,8,18,8) }
-                row.addView(label(person.first.take(1),22f,white,true).apply { background=bg(Color.rgb(90,110,190),100f) },LinearLayout.LayoutParams(48,48))
-                val info=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
-                info.addView(label(person.first,19f,white).apply { gravity=Gravity.RIGHT })
-                info.addView(label(person.second,13f,grey).apply { gravity=Gravity.RIGHT })
-                row.addView(info,LinearLayout.LayoutParams(0,-2,1f).apply { leftMargin=12 })
-                row.setOnClickListener { showTab(1); nameInput.setText(person.first); numberInput.setText(person.second) }
-                col.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=10 })
-            }
+            col.addView(label("لا توجد جهات اتصال معروضة. حدّث القائمة لقراءة جهات الاتصال الحقيقية من هاتفك.",15f,grey).apply { setPadding(12,28,12,28); gravity=Gravity.CENTER })
+            return
+        }
+        contacts.forEach { person ->
+            val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; background=bg(card,28f); setPadding(14,6,16,6) }
+            row.addView(label(person.first.take(1).ifBlank { "؟" },21f,white,true).apply { background=bg(Color.rgb(90,110,190),100f) },LinearLayout.LayoutParams(46,46))
+            val info=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_VERTICAL }
+            info.addView(label(person.first,18f,white).apply { gravity=Gravity.RIGHT })
+            info.addView(label(person.second,13f,grey).apply { gravity=Gravity.RIGHT })
+            row.addView(info,LinearLayout.LayoutParams(0,-2,1f).apply { leftMargin=12 })
+            row.setOnClickListener { showTab(1); nameInput.setText(person.first); numberInput.setText(person.second) }
+            col.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=8 })
         }
     }
-
     private fun importContacts() {
         if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS),410)
