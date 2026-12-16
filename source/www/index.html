@@ -1,103 +1,30 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#0b1220">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="mobile-web-app-capable" content="yes">
-  <title>المحقق | AL MOHAQQIQ</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<meta name="mobile-web-app-capable" content="yes">
+<title>المحقق | AL MOHAQQIQ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app-shell">
-  <header class="topbar">
-    <div class="brand"><div class="brand-mark">م</div><div><strong>المحقق</strong><small>AL MOHAQQIQ</small></div></div>
-    <div class="top-stats"><span id="rank">محقق متدرب</span><span>⭐ <b id="xp">0</b></span></div>
-  </header>
-  <main>
-    <section id="home" class="screen active">
-      <div class="hero">
-        <div class="eyebrow">ملفك الأمني · 001</div>
-        <h1>الحقيقة لا تختبئ<br><em>إلى الأبد.</em></h1>
-        <p>مدينة تنتظر من يكشف أسرارها. ابدأ من مركز الشرطة، افحص الأدلة، استمع إلى الشهود، واتخذ قرارك بنفسك.</p>
-        <button class="primary" id="continueBtn">▶ متابعة التحقيق</button>
-        <div class="hero-foot"><span>● نظام التحقيق متصل</span><span>الإصدار المطوّر</span></div>\n        <div class="credits">صُنعت بيد الحوثي · بمساعدة ChatGPT</div>
-      </div>
-      <div class="section-head"><div><small>مهمتك الحالية</small><h2>القضية الأولى: الرسالة المفقودة</h2></div><span class="pill">قضية مفتوحة</span></div>
-      <div class="case-card"><div class="case-icon">📁</div><div><b>اختفاء ملف من أرشيف البلدية</b><p>اختفى ملف مهم من مبنى البلدية. ثلاثة أشخاص كانوا قرب الأرشيف، وهناك رسالة غامضة تركت خلفهم.</p><small>الموقع: مركز المدينة · مستوى الصعوبة: سهل</small></div></div>
-      <div class="quick-grid">
-        <button class="quick" data-go="station">🏢<b>مركز الشرطة</b><small>مكتبك وغرفة الأدلة</small></button>
-        <button class="quick" data-go="city">🗺️<b>خريطة المدينة</b><small>اكتشف المواقع</small></button>
-        <button class="quick" data-go="files">🗂️<b>ملفات القضايا</b><small>راجع تقدمك</small></button>
-        <button class="quick" data-go="profile">🪪<b>ملف المحقق</b><small>رتبتك وإنجازاتك</small></button>
-      </div>
-    </section>
-
-    <section id="station" class="screen">
-      <div class="page-title"><small>المقر الرئيسي</small><h1>مركز الشرطة</h1><p>اختر القسم الذي تريد زيارته.</p></div>
-      <div class="place-list">
-        <button class="place" data-go="office"><span>🖥️</span><div><b>مكتب المحقق</b><small>استلم التعليمات وابدأ المهام</small></div><i>←</i></button>
-        <button class="place" data-go="evidence"><span>🔬</span><div><b>غرفة الأدلة</b><small>افحص ما جمعته من أدلة</small></div><i>←</i></button>
-        <button class="place" data-go="interview"><span>🗣️</span><div><b>غرفة الاستجواب</b><small>استمع إلى أقوال الشخصيات</small></div><i>←</i></button>
-        <button class="place" data-go="archive"><span>🗄️</span><div><b>الأرشيف</b><small>راجع الملفات والملاحظات</small></div><i>←</i></button>
-      </div>
-    </section>
-
-    <section id="city" class="screen">
-      <div class="page-title"><small>المنطقة الحضرية</small><h1>خريطة المدينة</h1><p>تنقّل بين المواقع المتاحة. قد تجد شاهداً أو دليلاً جديداً.</p></div>
-      <div class="city-grid">
-        <button class="city-place" data-location="municipality"><span>🏛️</span><b>مبنى البلدية</b><small>مسرح القضية</small></button>
-        <button class="city-place" data-location="cafe"><span>☕</span><b>مقهى الساحة</b><small>شاهد محتمل</small></button>
-        <button class="city-place" data-location="park"><span>🌳</span><b>حديقة النهر</b><small>مكان هادئ</small></button>
-        <button class="city-place" data-location="market"><span>🏪</span><b>السوق القديم</b><small>اسأل أصحاب المحال</small></button>
-      </div>
-      <div id="locationPanel" class="panel hidden"></div>
-    </section>
-
-    <section id="office" class="screen">
-      <div class="page-title"><small>مركز الشرطة / الإدارة</small><h1>مكتب المحقق</h1></div>
-      <div class="panel"><div class="panel-label">رسالة من رئيس القسم</div><h2>المحقق، نحتاج إلى تركيزك.</h2><p>اختفى ملف من أرشيف البلدية. لا تتسرع في الاتهام. اجمع المعلومات، وقارن الأقوال، ثم اتخذ قرارك بناءً على الأدلة.</p><button class="primary" id="startCase">فتح ملف القضية</button></div>
-      <div class="notice">تذكير: كل اختيار قد يفتح معلومة جديدة. يمكنك العودة إلى المواقع متى شئت.</div>
-    </section>
-
-    <section id="evidence" class="screen">
-      <div class="page-title"><small>مختبر التحليل</small><h1>غرفة الأدلة</h1><p>الأدلة التي عثرت عليها خلال التحقيق.</p></div>
-      <div id="evidenceList" class="stack"></div>
-    </section>
-
-    <section id="interview" class="screen">
-      <div class="page-title"><small>مركز الشرطة / الاستجواب</small><h1>غرفة الاستجواب</h1><p>اختر شخصاً للتحدث معه. انتبه إلى التفاصيل والتناقضات.</p></div>
-      <div id="suspectList" class="stack"></div>
-      <div id="dialogue" class="panel hidden"></div>
-    </section>
-
-    <section id="archive" class="screen">
-      <div class="page-title"><small>السجلات الرسمية</small><h1>أرشيف القضايا</h1></div>
-      <div class="panel"><div class="panel-label">القضية رقم 001</div><h2>الرسالة المفقودة</h2><p>اختفاء ملف من أرشيف البلدية. الحالة: <b id="caseStatus">قيد التحقيق</b></p><div class="progress"><span id="progressBar"></span></div><small id="progressText">0 من 5 معلومات مكتشفة</small></div>
-      <div class="panel"><h3>ملاحظات المحقق</h3><ul id="notesList"><li>ابدأ بزيارة مبنى البلدية.</li></ul></div>
-    </section>
-
-    <section id="files" class="screen">
-      <div class="page-title"><small>سجل العمليات</small><h1>ملفات القضايا</h1></div>
-      <div class="case-card"><div class="case-icon">📂</div><div><b>001 · الرسالة المفقودة</b><p>قضية تدريبية تفاعلية. اجمع الأدلة واكتشف من أخذ الملف ولماذا.</p><small id="fileStatus">قيد التحقيق</small></div></div>
-      <button class="secondary full" id="resetBtn">إعادة بدء اللعبة</button>
-    </section>
-
-    <section id="profile" class="screen">
-      <div class="page-title"><small>بطاقة التعريف</small><h1>ملف المحقق</h1></div>
-      <div class="profile-card"><div class="avatar">🕵️</div><h2>المحقق الجديد</h2><span id="profileRank" class="pill">محقق متدرب</span><div class="profile-stats"><div><b id="profileXp">0</b><small>نقاط الخبرة</small></div><div><b id="profileEvidence">0</b><small>الأدلة</small></div><div><b id="profileTalks">0</b><small>المقابلات</small></div></div></div>
-      <div class="panel"><h3>كيف تتقدم؟</h3><p>اكتشف الأدلة، تحدث مع الشخصيات، واربط المعلومات. كل اكتشاف يمنحك نقاط خبرة.</p></div>
-    </section>
-  </main>
-  <nav class="bottom-nav">
-    <button class="nav active" data-go="home"><span>⌂</span><small>الرئيسية</small></button>
-    <button class="nav" data-go="station"><span>▦</span><small>المركز</small></button>
-    <button class="nav" data-go="city"><span>⌖</span><small>المدينة</small></button>
-    <button class="nav" data-go="files"><span>▤</span><small>القضايا</small></button>
-    <button class="nav" data-go="profile"><span>♙</span><small>ملفي</small></button>
-  </nav>
-  <div id="toast" class="toast"></div>
+<div id="app" class="app">
+<header class="topbar">
+ <div class="brand"><div class="seal">م</div><div><b>المحقق</b><small>AL MOHAQQIQ · إدارة التحقيقات</small></div></div>
+ <div class="status"><span id="rank">محقق متدرب</span><b>★ <i id="xp">0</i></b><button id="sound" class="sound" aria-label="الصوت">♫</button></div>
+</header>
+<main id="main" tabindex="-1"></main>
+<nav class="dock" aria-label="التنقل">
+ <button data-screen="home" class="selected"><span>⌂</span><small>الرئيسية</small></button>
+ <button data-screen="station"><span>▦</span><small>المركز</small></button>
+ <button data-screen="city"><span>⌖</span><small>المدينة</small></button>
+ <button data-screen="case"><span>▤</span><small>القضية</small></button>
+ <button data-screen="profile"><span>♙</span><small>ملفي</small></button>
+</nav>
+<div id="toast" class="toast" role="status"></div>
 </div>
-<script src="game.js"></script>\n<script src="enhancements.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
