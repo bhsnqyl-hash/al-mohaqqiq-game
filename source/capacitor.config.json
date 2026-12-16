@@ -1,0 +1,6 @@
+{
+  "appId": "com.almohaqqiq.game",
+  "appName": "المحقق",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
