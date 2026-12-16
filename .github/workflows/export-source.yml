@@ -1,0 +1,30 @@
+name: Export archived game source
+on:
+  push:
+    paths:
+      - 'AL_MOHAQQIQ_SOURCE_UPLOAD.zip'
+      - '.github/workflows/export-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: upgrade/al-mohaqqiq-full-game
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract source archive
+        run: |
+          mkdir -p source
+          unzip -o AL_MOHAQQIQ_SOURCE_UPLOAD.zip -d source
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source
+          if ! git diff --cached --quiet; then
+            git commit -m "Export archived game source for review"
+            git push origin HEAD:upgrade/al-mohaqqiq-full-game
+          fi
