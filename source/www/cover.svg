@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#07111e"/><stop offset=".55" stop-color="#142d45"/><stop offset="1" stop-color="#050b14"/></linearGradient>
+ <linearGradient id="gold" x2="1"><stop stop-color="#8e6839"/><stop offset=".48" stop-color="#f0d49a"/><stop offset="1" stop-color="#a8793e"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#c49a5c" stop-opacity=".38"/><stop offset="1" stop-color="#c49a5c" stop-opacity="0"/></radialGradient>
+ <linearGradient id="light"><stop stop-color="#5e9bc6" stop-opacity=".0"/><stop offset=".5" stop-color="#5e9bc6" stop-opacity=".32"/><stop offset="1" stop-color="#5e9bc6" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1600" height="700" fill="url(#bg)"/>
+<circle cx="1280" cy="220" r="420" fill="url(#glow)"/>
+<path d="M0 540L110 510 190 540 290 470 390 530 470 450 560 520 660 460 760 530 850 430 950 520 1050 470 1150 520 1250 440 1360 510 1460 450 1600 520V700H0Z" fill="#08131f"/>
+<g fill="#0d1e2f" stroke="#29415a" stroke-width="3">
+ <path d="M830 530V270h100v260zM930 530V210h115v320zM1045 530V305h88v225zM1133 530V175h145v355zM1278 530V255h110v275zM1388 530V320h95v210z"/>
+</g>
+<g fill="#d9b574" opacity=".52">
+ <path d="M950 235h14v20h-14zM982 235h14v20h-14zM1015 235h14v20h-14zM1160 200h16v22h-16zM1196 200h16v22h-16zM1232 200h16v22h-16zM1160 245h16v22h-16zM1196 245h16v22h-16zM1232 245h16v22h-16zM1305 280h14v18h-14zM1340 280h14v18h-14z"/>
+</g>
+<path d="M0 615H1600" stroke="#d9b574" stroke-opacity=".35" stroke-width="2"/>
+<path d="M100 700L410 540 600 700M250 700L530 550 700 700" fill="none" stroke="#5e9bc6" stroke-opacity=".18" stroke-width="5"/>
+<g transform="translate(1170 130)" opacity=".88">
+ <circle cx="110" cy="110" r="93" fill="none" stroke="url(#gold)" stroke-width="13"/>
+ <circle cx="110" cy="110" r="65" fill="none" stroke="#d9b574" stroke-opacity=".32" stroke-width="2"/>
+ <path d="M175 178l86 86" stroke="url(#gold)" stroke-width="22" stroke-linecap="round"/>
+ <path d="M65 110h90M110 65v90" stroke="#d9b574" stroke-opacity=".6" stroke-width="3"/>
+</g>
+<g transform="translate(80 100)">
+ <text x="0" y="0" fill="#d9b574" font-family="serif" font-size="30" letter-spacing="8">CASE FILE · 001</text>
+ <text x="0" y="110" fill="#f1f3f4" font-family="Arial,sans-serif" font-size="100" font-weight="800">المحقق</text>
+ <text x="4" y="165" fill="#d9b574" font-family="Arial,sans-serif" font-size="34" letter-spacing="9">AL MOHAQQIQ</text>
+ <path d="M0 205H540" stroke="url(#gold)" stroke-width="3"/>
+ <text x="0" y="255" fill="#aebdca" font-family="Arial,sans-serif" font-size="24">الحقيقة لا تختبئ إلى الأبد</text>
+</g>
+<g opacity=".7">
+ <path d="M80 600h440" stroke="#d9b574" stroke-opacity=".35" stroke-width="2"/>
+ <text x="80" y="645" fill="#d9b574" font-family="Arial,sans-serif" font-size="18" letter-spacing="3">AN ORIGINAL DETECTIVE EXPERIENCE</text>
+</g>
+<rect width="1600" height="700" fill="none" stroke="#d9b574" stroke-opacity=".25" stroke-width="5"/>
+</svg>
