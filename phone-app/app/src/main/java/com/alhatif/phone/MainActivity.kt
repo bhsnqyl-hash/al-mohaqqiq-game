@@ -316,8 +316,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val panel=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; background=bg(Color.rgb(48,29,12),42f); setPadding(18,20,18,20) }
         val grid=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         val row1=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-        row1.addView(action("ᛒ\nالبلوتوث") { speak("البلوتوث") },LinearLayout.LayoutParams(0,84,1f).apply { setMargins(5,5,5,5) })
-        row1.addView(action("Ⅱ\nتعليق المكالمة") { speak("تم تعليق المكالمة التجريبية") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
+        row1.addView(action("ᛒ\nالبلوتوث") { speak("البلوتوث") },LinearLayout.LayoutParams(0,82,1f).apply { setMargins(4,4,4,4) })
+        row1.addView(action("Ⅱ\nتعليق المكالمة") { speak("تم تعليق المكالمة التجريبية") },LinearLayout.LayoutParams(0,82,1f).apply { setMargins(4,4,4,4) })
         row1.addView(action("+\nإضافة مكالمة") { speak("إضافة مكالمة") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
         grid.addView(row1)
         val row2=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
@@ -327,13 +327,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         grid.addView(row2)
         panel.addView(grid,LinearLayout.LayoutParams(-1,-2))
         timer=label("00:00",24f,white)
-        panel.addView(timer,LinearLayout.LayoutParams(-1,42))
+        panel.addView(timer,LinearLayout.LayoutParams(-1,34))
         val end=label("☎",38f,white).apply { background=bg(Color.rgb(235,55,61),100f); setOnClickListener {
             connected=false; handler.removeCallbacks(clock); showTab(0); speak("انتهت المكالمة")
         } }
-        panel.addView(end,LinearLayout.LayoutParams(92,92).apply { topMargin=10 })
-        page.addView(panel,LinearLayout.LayoutParams(-1,0,0.95f))
-        page.addView(View(this),LinearLayout.LayoutParams(1,0,0.12f))
+        panel.addView(end,LinearLayout.LayoutParams(76,76).apply { topMargin=6 })
+        page.addView(panel,LinearLayout.LayoutParams(-1,0,0.85f))
+        page.addView(View(this),LinearLayout.LayoutParams(1,0,0.15f))
         body.removeAllViews(); body.addView(page,LinearLayout.LayoutParams(-1,-1))
         handler.removeCallbacks(clock); handler.post(clock)
     }
