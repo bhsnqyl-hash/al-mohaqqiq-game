@@ -333,14 +333,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val panel=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; background=bg(Color.rgb(48,29,12),42f); setPadding(18,20,18,20) }
         val grid=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         val row1=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-        row1.addView(action("ᛒ\nالبلوتوث") { speak("البلوتوث") },LinearLayout.LayoutParams(0,104,1f).apply { margin=5 })
-        row1.addView(action("Ⅱ\nتعليق المكالمة") { speak("تم تعليق المكالمة التجريبية") },LinearLayout.LayoutParams(0,104,1f).apply { margin=5 })
-        row1.addView(action("+\nإضافة مكالمة") { speak("إضافة مكالمة") },LinearLayout.LayoutParams(0,104,1f).apply { margin=5 })
+        row1.addView(action("ᛒ\nالبلوتوث") { speak("البلوتوث") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
+        row1.addView(action("Ⅱ\nتعليق المكالمة") { speak("تم تعليق المكالمة التجريبية") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
+        row1.addView(action("+\nإضافة مكالمة") { speak("إضافة مكالمة") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
         grid.addView(row1)
         val row2=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-        row2.addView(action("⠿\nلوحة المفاتيح") { showTab(1) },LinearLayout.LayoutParams(0,104,1f).apply { margin=5 })
-        row2.addView(action("♩\nكتم") { speak("تم تغيير إعداد الكتم") },LinearLayout.LayoutParams(0,104,1f).apply { margin=5 })
-        row2.addView(action("◖))\nمكبر الصوت") { speak("مكبر الصوت") },LinearLayout.LayoutParams(0,104,1f).apply { margin=5 })
+        row2.addView(action("⠿\nلوحة المفاتيح") { showTab(1) },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
+        row2.addView(action("♩\nكتم") { speak("تم تغيير إعداد الكتم") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
+        row2.addView(action("◖))\nمكبر الصوت") { speak("مكبر الصوت") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
         grid.addView(row2)
         panel.addView(grid,LinearLayout.LayoutParams(-1,-2))
         timer=label("00:00",24f,white)
