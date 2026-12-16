@@ -10,3 +10,5 @@ Arabic Android MVP.
 Build: GitHub Actions runs `:app:assembleDebug` in this directory.
 
 Build status: APK packaging is handled by the dedicated GitHub Actions workflow.
+
+Build workflow updated for Android SDK setup.
