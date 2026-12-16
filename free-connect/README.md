@@ -12,3 +12,6 @@ Build: GitHub Actions runs `:app:assembleDebug` in this directory.
 Build status: APK packaging is handled by the dedicated GitHub Actions workflow.
 
 Build workflow updated for Android SDK setup.
+
+
+Build configuration refreshed: Android SDK is installed from the runner's preinstalled SDK command-line tools.
