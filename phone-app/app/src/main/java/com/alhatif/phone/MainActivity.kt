@@ -1,7 +1,10 @@
 package com.alhatif.phone
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.pm.PackageManager
+import android.database.Cursor
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -10,6 +13,7 @@ import android.media.RingtoneManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.ContactsContract
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
@@ -18,6 +22,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
@@ -32,6 +37,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var muted = false
     private var speaker = false
     private var incomingDialog: AlertDialog? = null
+    private var contacts: List<Pair<String, String>> = emptyList()
     private lateinit var root: LinearLayout
     private lateinit var status: TextView
     private lateinit var timer: TextView
@@ -105,16 +111,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         content.addView(label("الهاتف", 30f, green, true))
-        content.addView(label("تطبيق الاتصال", 14f, Color.GRAY))
+        content.addView(label("جهات الاتصال • سجل المكالمات • لوحة الاتصال", 14f, Color.GRAY))
         val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 16, 0, 16)
+            setPadding(0, 16, 0, 12)
         }
         tabs.addView(button("لوحة الاتصال", green) { nameInput.requestFocus() }, LinearLayout.LayoutParams(0, 52, 1f))
         tabs.addView(button("اتصال وارد تجريبي", Color.DKGRAY) { showIncoming() }, LinearLayout.LayoutParams(0, 52, 1f).apply { leftMargin = 8 })
         content.addView(tabs)
 
-        content.addView(label("إجراء مكالمة", 21f, dark, true))
+        content.addView(label("جهات الاتصال", 21f, dark, true).apply { gravity = Gravity.CENTER_VERTICAL })
+        content.addView(button("استيراد جهات الاتصال من الهاتف", green) { importContacts() },
+            LinearLayout.LayoutParams(-1, 54).apply { topMargin = 8 })
+        content.addView(label("تبقى الأسماء والأرقام داخل التطبيق على جهازك، ولا يتم إرسالها إلى أي جهة.", 12f, Color.GRAY))
+
+        content.addView(label("إجراء مكالمة تجريبية", 21f, dark, true).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(0, 18, 0, 8)
+        })
         nameInput = EditText(this).apply {
             hint = "اسم الشخص"
             textSize = 17f
@@ -130,13 +143,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             background = rounded(pale, 16f)
             setPadding(18, 12, 18, 12)
         }
-        content.addView(nameInput, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 12 })
+        content.addView(nameInput, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 8 })
         content.addView(numberInput, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 10 })
-        content.addView(button("اتصال", green) { startOutgoing() }, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 14 })
+        content.addView(button("اتصال", green) { chooseOutgoingResult() },
+            LinearLayout.LayoutParams(-1, 58).apply { topMargin = 14 })
 
-        content.addView(label("مكالمة واردة", 21f, dark, true).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, 22, 0, 8) })
-        content.addView(label("اضغط على «اتصال وارد تجريبي» لتظهر لك شاشة اتصال كاملة مع الرنين والرد أو الرفض.", 14f, Color.GRAY))
-        content.addView(label("سجل المكالمات", 21f, dark, true).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, 22, 0, 8) })
+        content.addView(label("سجل المكالمات", 21f, dark, true).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(0, 22, 0, 8)
+        })
         history = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(history)
         history.addView(label("لا توجد مكالمات بعد", 14f, Color.GRAY))
@@ -148,20 +162,116 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setContentView(root)
     }
 
+    private fun importContacts() {
+        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 410)
+            return
+        }
+        readContacts()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 410) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) readContacts()
+            else Toast.makeText(this, "لم يتم منح إذن قراءة جهات الاتصال", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun readContacts() {
+        val found = mutableListOf<Pair<String, String>>()
+        var cursor: Cursor? = null
+        try {
+            cursor = contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC"
+            )
+            cursor?.use {
+                val nameCol = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                val numberCol = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                while (it.moveToNext()) {
+                    val name = if (nameCol >= 0) it.getString(nameCol).orEmpty() else ""
+                    val number = if (numberCol >= 0) it.getString(numberCol).orEmpty() else ""
+                    if (number.isNotBlank()) found.add(name.ifBlank { "بدون اسم" } to number)
+                }
+            }
+        } catch (_: Exception) {
+            Toast.makeText(this, "تعذرت قراءة جهات الاتصال", Toast.LENGTH_LONG).show()
+            return
+        }
+        contacts = found.distinct()
+        if (contacts.isEmpty()) {
+            Toast.makeText(this, "لا توجد جهات اتصال بأرقام محفوظة", Toast.LENGTH_LONG).show()
+            return
+        }
+        val items = contacts.map { "${it.first}\n${it.second}" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("جهات الاتصال (${contacts.size})")
+            .setItems(items) { _, which ->
+                nameInput.setText(contacts[which].first)
+                numberInput.setText(contacts[which].second)
+            }
+            .setPositiveButton("تم", null)
+            .show()
+        status.text = "تم تحميل ${contacts.size} جهة اتصال للاختيار"
+    }
+
     private fun callerName(): String = nameInput.text.toString().trim().ifEmpty { "شخص غير معروف" }
     private fun callerNumber(): String = numberInput.text.toString().trim().ifEmpty { "0770 000 0000" }
 
-    private fun startOutgoing() {
+    private fun chooseOutgoingResult() {
         if (connected) return
+        val options = arrayOf(
+            "يرد على المكالمة بعد قليل",
+            "يرد فوراً بضغطة واحدة",
+            "المشترك مشغول بمكالمة أخرى",
+            "يرفض الاتصال ثم يعاود الاتصال بي"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("اختر نتيجة المكالمة يدوياً")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> simulateAnswered(false)
+                    1 -> simulateAnswered(true)
+                    2 -> simulateBusy()
+                    3 -> simulateRejectAndCallback()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun simulateAnswered(instant: Boolean) {
         status.text = "جارٍ الاتصال بـ ${callerName()}..."
-        timer.text = "يرن..."
-        speak("جاري الاتصال. يرجى الانتظار")
+        timer.text = if (instant) "تم الرد" else "يرن..."
+        speak(if (instant) "تم الرد على المكالمة" else "جاري الاتصال. يرجى الانتظار")
         handler.postDelayed({
             status.text = "تم الرد — مكالمة تجريبية"
             connectCall()
             speak("مرحباً، هذه مكالمة تجريبية من تطبيق الهاتف")
-            addHistory("صادرة", callerName(), callerNumber())
-        }, 2600)
+            addHistory("صادرة • تم الرد", callerName(), callerNumber())
+        }, if (instant) 250L else 2600L)
+    }
+
+    private fun simulateBusy() {
+        stopRing()
+        connected = false
+        handler.removeCallbacks(clock)
+        timer.text = "مشغول"
+        status.text = "عذراً، المشترك مشغول بمكالمة أخرى. يرجى المحاولة لاحقاً."
+        speak("عذراً، المشترك مشغول بمكالمة أخرى. يرجى المحاولة لاحقاً")
+        addHistory("صادرة • مشغول", callerName(), callerNumber())
+    }
+
+    private fun simulateRejectAndCallback() {
+        status.text = "تم رفض الاتصال من الطرف الآخر"
+        timer.text = "مرفوض"
+        speak("تم رفض الاتصال")
+        addHistory("صادرة • مرفوضة", callerName(), callerNumber())
+        handler.postDelayed({
+            if (!isFinishing && !connected) showIncoming()
+        }, 2200L)
     }
 
     private fun playRing() {
@@ -197,7 +307,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             stopRing()
             incomingDialog?.dismiss()
             status.text = "تم رفض المكالمة الواردة"
-            addHistory("فائتة", incomingName, incomingNumber)
+            addHistory("واردة • مرفوضة", incomingName, incomingNumber)
         }, LinearLayout.LayoutParams(0, 56, 1f))
         actions.addView(button("رد", green) {
             stopRing()
@@ -205,9 +315,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             status.text = "مكالمة واردة — تم الرد"
             connectCall()
             speak("مرحباً، لقد أجبت على المكالمة التجريبية")
-            addHistory("واردة", incomingName, incomingNumber)
+            addHistory("واردة • تم الرد", incomingName, incomingNumber)
         }, LinearLayout.LayoutParams(0, 56, 1f).apply { leftMargin = 12 })
-        panel.addView(actions)
         incomingDialog = AlertDialog.Builder(this)
             .setView(panel)
             .setCancelable(false)
@@ -247,7 +356,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(controls, 0)
     }
 
-
     private fun endCall() {
         if (!connected) return
         connected = false
@@ -255,7 +363,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         status.text = "انتهت المكالمة التجريبية"
         timer.text = "انتهت"
         speak("انتهت المكالمة. شكراً لاستخدام تطبيق الهاتف")
-        root.removeViewAt(0)
+        if (root.childCount > 0) root.removeViewAt(0)
     }
 
     private fun addHistory(kind: String, name: String, number: String) {
