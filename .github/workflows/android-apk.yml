@@ -22,11 +22,20 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Install and build web game
+      - name: Install dependencies and DOM test tools
         working-directory: source
         run: |
           npm install
-          npm run build
+          npm install --no-save jsdom@26
+      - name: Validate JavaScript syntax
+        working-directory: source
+        run: node --check www/game.js
+      - name: Test gameplay interactions
+        working-directory: source
+        run: node tests/smoke.cjs
+      - name: Build web game
+        working-directory: source
+        run: npm run build
       - name: Create Android project
         working-directory: source
         run: |
