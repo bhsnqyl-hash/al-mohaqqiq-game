@@ -1,44 +1,45 @@
-
 name: Build AL MOHAQQIQ APK
-
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-
+    branches:
+      - main
+      - upgrade/al-mohaqqiq-full-game
+    paths:
+      - 'source/**'
+      - '.github/workflows/android-apk.yml'
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
-      - name: Extract project
+      - name: Install and build web game
+        working-directory: source
         run: |
-          unzip -o AL_MOHAQQIQ_SOURCE_UPLOAD.zip -d project
-          cd project
           npm install
           npm run build
+      - name: Create Android project
+        working-directory: source
+        run: |
           npx cap add android
           npx cap sync android
           node scripts/set-landscape.mjs
-          cd android
+      - name: Build debug APK
+        working-directory: source/android
+        run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AL-MOHAQQIQ-APK
-          path: project/android/app/build/outputs/apk/debug/app-debug.apk
+          name: AL-MOHAQQIQ-Android-APK
+          path: source/android/app/build/outputs/apk/debug/app-debug.apk
