@@ -268,7 +268,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }.setNegativeButton("إلغاء",null).show()
     }
     private fun personName()=if(::nameInput.isInitialized) nameInput.text.toString().trim().ifEmpty { "رقم غير معروف" } else "رقم غير معروف"
-    private fun personNumber()=if(::numberInput.isInitialized) numberInput.text.toString().trim().ifEmpty { "0770 000 0000" } else "0770 000 0000"
+    private fun personNumber()=if(::numberInput.isInitialized) numberInput.text.toString().trim() else ""
     private fun addHistory(kind:String) {
         history.add(0,Triple(kind,personName(),personNumber()))
         if(tab==0) showTab(0)
