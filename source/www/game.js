@@ -5,9 +5,11 @@ let state;try{state=JSON.parse(localStorage.getItem('mohaqqiq-v2'))||initial()}c
 const save=()=>{localStorage.setItem('mohaqqiq-v2',JSON.stringify(state));stats()};
 const rank=()=>state.xp>=180?'محقق خبير':state.xp>=90?'محقق أول':state.xp>=35?'محقق':'محقق متدرب';
 function stats(){$('#xp').textContent=state.xp;$('#rank').textContent=rank()}
-let muted=localStorage.getItem('mohaqqiq-mute')==='1',ctx=null;
+let muted=localStorage.getItem('mohaqqiq-mute')!=='0',ctx=null,musicNodes=[],musicPulse=null;
 function sound(f=360,d=.12,type='sine',vol=.025,delay=0){if(muted)return;try{ctx ||= new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,ctx.currentTime+delay);g.gain.exponentialRampToValueAtTime(vol,ctx.currentTime+delay+.025);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+delay+d);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+delay);o.stop(ctx.currentTime+delay+d+.03)}catch(e){}}
 function cue(kind){if(kind==='clue'){sound(520,.17,'triangle',.04);sound(780,.22,'triangle',.03,.13)}else if(kind==='success'){[110,165,220,330].forEach((f,i)=>sound(f,.65,'triangle',.025,i*.16))}else sound(300,.08,'square',.012)}
+function startScore(){if(muted||musicNodes.length)return;try{ctx ||= new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();const master=ctx.createGain();master.gain.value=.20;master.connect(ctx.destination);[55,82.41,110,164.81].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),filter=ctx.createBiquadFilter();o.type=i===0?'sine':'triangle';o.frequency.value=f;filter.type='lowpass';filter.frequency.value=420;g.gain.value=[.12,.055,.045,.018][i];o.connect(filter);filter.connect(g);g.connect(master);o.start();musicNodes.push(o)});musicNodes.push(master);musicPulse=setInterval(()=>{if(!muted){sound(72,.42,'sine',.018);sound(144,.18,'triangle',.012,.09)}},2600)}catch(e){}}
+function stopScore(){if(musicPulse){clearInterval(musicPulse);musicPulse=null}musicNodes.forEach(n=>{try{n.stop?n.stop():n.disconnect()}catch(e){}});musicNodes=[]}
 function toast(s){let t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),1900)}
 const suspects=[
 {id:'layla',name:'ليلى حسن',role:'موظفة الأرشيف',face:'👩🏻‍💼',bio:'كنت أرتب سجلات البلدية عند اختفاء الملف.',answers:['دخلت الأرشيف بتكليف رسمي، وسجل الدخول يثبت وقتي.','رأيت سامر يسأل عن موعد إغلاق الأرشيف.','الملف لم يكن على الرف المعتاد عندما عدت من الاستراحة.'],unlock:'log'},
@@ -54,7 +56,7 @@ if(b.dataset.person){talk(b.dataset.person);return}
 if(b.dataset.ask){talk(b.dataset.ask);return}
 if(b.dataset.verdict){verdict(b.dataset.verdict);return}
 });
-$('#sound').textContent=muted?'🔇':'♫';$('#sound').onclick=()=>{muted=!muted;localStorage.setItem('mohaqqiq-mute',muted?'1':'0');$('#sound').textContent=muted?'🔇':'♫';if(!muted){sound(440,.2);sound(550,.3,'triangle',.025,.18)}};
+$('#sound').textContent=muted?'🔇':'♫';$('#sound').onclick=()=>{muted=!muted;localStorage.setItem('mohaqqiq-mute',muted?'1':'0');$('#sound').textContent=muted?'🔇':'♫';if(muted){stopScore()}else{startScore();sound(440,.2);sound(550,.3,'triangle',.025,.18)}};
 document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('selectstart',e=>e.preventDefault());
 stats();render();
 })();
