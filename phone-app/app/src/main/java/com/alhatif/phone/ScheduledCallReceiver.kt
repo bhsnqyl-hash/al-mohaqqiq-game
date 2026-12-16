@@ -1,5 +1,6 @@
 package com.alhatif.phone
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.core.app.NotificationCompat
 
 class ScheduledCallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -21,12 +21,13 @@ class ScheduledCallReceiver : BroadcastReceiver() {
             putExtra("scheduled_incoming",true); putExtra("scheduled_name",name); putExtra("scheduled_number",number)
         }
         val pi=PendingIntent.getActivity(context,number.hashCode(),open,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification=NotificationCompat.Builder(context,channel)
+        val builder=if(Build.VERSION.SDK_INT>=26) Notification.Builder(context,channel) else Notification.Builder(context)
+        val notification=builder
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle("مكالمة واردة تجريبية")
             .setContentText("$name  $number")
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(Notification.CATEGORY_CALL)
+            .setPriority(Notification.PRIORITY_MAX)
             .setFullScreenIntent(pi,true)
             .setContentIntent(pi)
             .setAutoCancel(true)
