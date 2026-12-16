@@ -73,7 +73,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun speak(s:String) { tts?.speak(s,TextToSpeech.QUEUE_FLUSH,null,"phone_voice") }
     private fun bg(c:Int,r:Float=24f) = GradientDrawable().apply { setColor(c); cornerRadius=r }
     private fun label(s:String,size:Float,color:Int=white,bold:Boolean=false) = TextView(this).apply {
-        text=s; textSize=size; setTextColor(color); gravity=Gravity.CENTER
+        text=s; textSize=size; setTextColor(color); gravity=Gravity.CENTER; includeFontPadding=false
         if(bold) setTypeface(typeface,Typeface.BOLD)
         setPadding(6,5,6,5)
     }
@@ -95,11 +95,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         top.getChildAt(1).setOnClickListener { searchContacts() }
         top.addView(View(this),LinearLayout.LayoutParams(0,1,1f))
         top.addView(label("الهاتف",24f,white,true))
-        root.addView(top,LinearLayout.LayoutParams(-1,60))
+        root.addView(top,LinearLayout.LayoutParams(-1,54))
         body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(black) }
         root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
         nav=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER; setPadding(7,7,7,7); setBackgroundColor(black) }
-        root.addView(nav,LinearLayout.LayoutParams(-1,66))
+        root.addView(nav,LinearLayout.LayoutParams(-1,58))
         setContentView(root)
     }
 
@@ -325,15 +325,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
     private fun showCallScreen() {
         connected=true; started=System.currentTimeMillis()
-        val page=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL; setPadding(22,28,22,24); background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(174,91,52),Color.rgb(75,48,12))).apply { cornerRadius=0f } }
-        page.addView(label("جار الاتصال...",19f,white),LinearLayout.LayoutParams(-1,56))
-        page.addView(label(personName(),34f,white,true),LinearLayout.LayoutParams(-1,70))
+        val page=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL; setPadding(18,18,18,16); background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(174,91,52),Color.rgb(75,48,12))).apply { cornerRadius=0f } }
+        page.addView(label("جارٍ الاتصال...",18f,white),LinearLayout.LayoutParams(-1,56))
+        page.addView(label(personName(),32f,white,true),LinearLayout.LayoutParams(-1,70))
         page.addView(label("الجوال  "+personNumber(),19f,white),LinearLayout.LayoutParams(-1,42))
         page.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
         val panel=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; background=bg(Color.rgb(48,29,12),42f); setPadding(18,20,18,20) }
         val grid=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         val row1=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-        row1.addView(action("ᛒ\nالبلوتوث") { speak("البلوتوث") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
+        row1.addView(action("ᛒ\nالبلوتوث") { speak("البلوتوث") },LinearLayout.LayoutParams(0,84,1f).apply { setMargins(5,5,5,5) })
         row1.addView(action("Ⅱ\nتعليق المكالمة") { speak("تم تعليق المكالمة التجريبية") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
         row1.addView(action("+\nإضافة مكالمة") { speak("إضافة مكالمة") },LinearLayout.LayoutParams(0,104,1f).apply { setMargins(5,5,5,5) })
         grid.addView(row1)
@@ -344,13 +344,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         grid.addView(row2)
         panel.addView(grid,LinearLayout.LayoutParams(-1,-2))
         timer=label("00:00",24f,white)
-        panel.addView(timer,LinearLayout.LayoutParams(-1,48))
+        panel.addView(timer,LinearLayout.LayoutParams(-1,42))
         val end=label("☎",38f,white).apply { background=bg(Color.rgb(235,55,61),100f); setOnClickListener {
             connected=false; handler.removeCallbacks(clock); showTab(0); speak("انتهت المكالمة")
         } }
         panel.addView(end,LinearLayout.LayoutParams(92,92).apply { topMargin=10 })
-        page.addView(panel,LinearLayout.LayoutParams(-1,0,1.05f))
-        page.addView(View(this),LinearLayout.LayoutParams(1,0,0.25f))
+        page.addView(panel,LinearLayout.LayoutParams(-1,0,0.95f))
+        page.addView(View(this),LinearLayout.LayoutParams(1,0,0.12f))
         body.removeAllViews(); body.addView(page,LinearLayout.LayoutParams(-1,-1))
         handler.removeCallbacks(clock); handler.post(clock)
     }
