@@ -224,7 +224,7 @@ func _input(event: InputEvent) -> void:
         elif event.index == look_finger:
             look_finger = -1
     elif event is InputEventScreenDrag and event.index == look_finger:
-        var delta := event.position - last_touch
+        var delta: Vector2 = event.position - last_touch
         player.rotate_y(-delta.x * LOOK_SENS)
         camera.rotate_x(-delta.y * LOOK_SENS)
         camera.rotation.x = clampf(camera.rotation.x, deg_to_rad(-65), deg_to_rad(55))
