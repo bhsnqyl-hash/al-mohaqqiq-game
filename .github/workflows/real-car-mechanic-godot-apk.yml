@@ -14,9 +14,20 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: barichello/godot-ci:4.3
+    env:
+      GODOT_VERSION: "4.3"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Configure Godot Android environment
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/
+          mkdir -p ~/.config/
+          cp -a /root/.config/godot ~/.config/godot
+          cp -a /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          test -f ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_debug.apk
+          test -f /root/debug.keystore
 
       - name: Import and validate project
         working-directory: real-car-mechanic-godot
@@ -26,7 +37,8 @@ jobs:
         working-directory: real-car-mechanic-godot
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/REAL_CAR_MECHANIC_3D.apk
+          godot --headless --verbose --path . --export-debug "Android" build/REAL_CAR_MECHANIC_3D.apk
+          test -s build/REAL_CAR_MECHANIC_3D.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
