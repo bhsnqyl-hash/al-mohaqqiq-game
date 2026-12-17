@@ -22,12 +22,13 @@ jobs:
 
       - name: Configure Godot Android environment
         run: |
-          mkdir -p ~/.local/share/godot/export_templates/
-          mkdir -p ~/.config/
-          cp -a /root/.config/godot ~/.config/godot
-          cp -a /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          test -f ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_debug.apk
+          mkdir -p /github/home/.local/share/godot/export_templates/4.3.stable
+          mkdir -p /github/home/.config/godot
+          cp -a /root/.local/share/godot/export_templates/4.3.stable/. /github/home/.local/share/godot/export_templates/4.3.stable/
+          cp /root/.config/godot/editor_settings-4.3.tres /github/home/.config/godot/editor_settings-4.3.tres
+          test -f /github/home/.local/share/godot/export_templates/4.3.stable/android_debug.apk
           test -f /root/debug.keystore
+          echo "Godot templates and Android environment configured"
 
       - name: Import and validate project
         working-directory: real-car-mechanic-godot
