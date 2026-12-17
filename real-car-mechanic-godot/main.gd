@@ -151,8 +151,19 @@ func _add_button(parent: Control, caption: String, action: String) -> void:
     button.custom_minimum_size = Vector2(92, 64)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.add_theme_font_size_override("font_size", 16)
-    button.pressed.connect(func(): _button_action(action))
+    if action in ["left", "right", "forward", "back"]:
+        button.button_down.connect(func(): _set_move(action))
+        button.button_up.connect(func(): touch_move = Vector2.ZERO)
+    else:
+        button.pressed.connect(func(): _button_action(action))
     parent.add_child(button)
+
+func _set_move(action: String) -> void:
+    match action:
+        "left": touch_move = Vector2(-1, 0)
+        "right": touch_move = Vector2(1, 0)
+        "forward": touch_move = Vector2(0, -1)
+        "back": touch_move = Vector2(0, 1)
 
 func _button_action(action: String) -> void:
     match action:
