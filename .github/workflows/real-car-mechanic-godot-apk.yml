@@ -1,0 +1,36 @@
+name: Build REAL CAR MECHANIC 3D APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - real-car-mechanic-godot
+    paths:
+      - "real-car-mechanic-godot/**"
+      - ".github/workflows/real-car-mechanic-godot-apk.yml"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Import and validate project
+        working-directory: real-car-mechanic-godot
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Android APK
+        working-directory: real-car-mechanic-godot
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/REAL_CAR_MECHANIC_3D.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: REAL-CAR-MECHANIC-3D-APK
+          path: real-car-mechanic-godot/build/REAL_CAR_MECHANIC_3D.apk
+          if-no-files-found: error
